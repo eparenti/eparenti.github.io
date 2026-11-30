@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="What reliance is for and how it works: an AI coding assistant proposes readings of a plain-English request, the maintainer answers only the questions that separate them and signs the table of outcomes, and code from any assistant is accepted only if it gives the signed outcome on every input. A proof of concept at stage 3.">
+<title>reliance | Check AI-written code on every input against outcomes you approved</title>
+<style>
+:root{color-scheme:light;--bg:oklch(1 0 0);--ink:oklch(.23 .014 75);--muted:oklch(.44 .012 75);--brand:oklch(.87 .14 75);--surface:oklch(.96 0 0);--line:oklch(.81 .009 75);--accent:oklch(.37 .075 195);--good:oklch(.36 .08 155);--bad:oklch(.43 .15 28);--soft:oklch(.95 .025 155)}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--surface);color:var(--ink);font:16px/1.55 Cantarell,"Segoe UI",Arial,sans-serif}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
+.skip{position:absolute;left:16px;top:-100px;background:white;padding:10px;z-index:2}
+.skip:focus{top:10px}
+.toolbar{max-width:1160px;margin:auto;display:flex;justify-content:space-between;gap:20px;align-items:center;padding:20px 32px;font-size:14px}
+.toolbar p{margin:0}
+button{background:var(--ink);color:var(--bg);border:0;padding:10px 18px;border-radius:4px;font:inherit;font-weight:700;cursor:pointer}
+.document{max-width:1160px;margin:0 auto 40px;background:var(--bg)}
+.sheet{padding:40px 52px 32px}
+.sheet+.sheet{border-top:10px solid var(--surface)}
+.masthead,.folio{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.wordmark{font-size:30px;font-weight:800;letter-spacing:-.035em;display:flex;align-items:center;gap:10px}
+.mark{width:31px;height:31px}
+.edition{font-size:13px;color:var(--muted);text-align:right}
+.hero{background:var(--brand);padding:36px 38px;margin:27px 0 30px;display:grid;grid-template-columns:1.55fr 1fr;gap:30px;align-items:end}
+.audience{font-size:14px;font-weight:700;margin:0 0 13px}
+h1{font-size:clamp(36px,4.7vw,58px);line-height:1.04;letter-spacing:-.035em;margin:0;max-width:15ch}
+h1,h2,h3{text-wrap:balance}
+h2{font-size:28px;line-height:1.18;letter-spacing:-.02em;margin:0 0 14px}
+h3{font-size:18px;line-height:1.3;margin:0 0 8px}
+p{margin:0 0 14px;text-wrap:pretty;max-width:75ch}
+.hero p:last-child{margin:0;font-size:18px;line-height:1.5}
+.lead{font-size:19px;line-height:1.5;max-width:72ch}
+.benefits{display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;margin:25px 0 28px}
+.benefits p{font-size:15px;margin:0}
+.benefits h3{font-size:17px}
+.diagram{margin:20px 0 18px}
+.diagram svg{display:block;width:100%;height:auto}
+.diagram text{font-family:Cantarell,"Segoe UI",Arial,sans-serif;fill:var(--ink)}
+.diagram .label{font-size:16px;font-weight:700}
+.diagram .small{font-size:13px}
+.diagram .micro{font-size:12px}
+.diagram .muted{fill:var(--muted)}
+.diagram .on-dark{fill:var(--bg)}
+.diagram .box{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
+.diagram .gray{fill:var(--surface)}
+.diagram .yellow{fill:var(--brand)}
+.diagram .dark{fill:var(--accent)}
+.diagram .wire{stroke:var(--accent);stroke-width:2;fill:none}
+.diagram .write{stroke:var(--ink);stroke-width:2;fill:none}
+.diagram .dash{stroke-dasharray:5 4}
+figcaption,.caption{font-size:13px;color:var(--muted);margin-top:9px}
+.scope-note{background:var(--surface);padding:16px 20px;font-size:15px;margin-top:22px}
+.scope-note p{margin:0}
+.folio{border-top:1px solid var(--line);margin-top:28px;padding-top:13px;color:var(--muted);font-size:12px}
+.folio span:last-child{white-space:nowrap}
+.section-heading{margin:12px 0 24px}
+.section-heading p{font-size:17px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+.example{background:var(--surface);padding:22px 25px;margin:20px 0}
+.example-header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:12px}
+.tag{font-size:12px;font-weight:700;padding:4px 9px;background:var(--bg);border:1px solid var(--line);border-radius:3px}
+.example-header h3{margin:0}
+pre{font:13px/1.65 "Adwaita Mono",Consolas,monospace;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+code{font-family:"Adwaita Mono",Consolas,monospace;font-size:.88em;overflow-wrap:anywhere}
+.outcomes{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0 26px}
+.outcome{border-top:3px solid var(--good);padding-top:12px}
+.outcome.fail{border-color:var(--bad)}
+.outcome h3{color:var(--good)}
+.outcome.fail h3{color:var(--bad)}
+.outcome p{font-size:15px;margin:0}
+.comparison{width:100%;border-collapse:collapse;font-size:14px;margin:18px 0 20px}
+.comparison caption{text-align:left;font-size:18px;font-weight:700;margin-bottom:10px}
+.comparison th{text-align:left;font-size:13px;background:var(--surface);padding:10px 12px}
+.comparison td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.comparison th:first-child{width:22%}
+.comparison td:first-child{font-weight:700}
+.note{font-size:14px;color:var(--muted)}
+.steps{padding:0;margin:0;list-style:none;counter-reset:step}
+.steps li{counter-increment:step;position:relative;padding-left:38px;margin-bottom:17px}
+.steps li:before{content:counter(step);position:absolute;left:0;top:0;width:25px;height:25px;border-radius:50%;background:var(--brand);text-align:center;font-weight:700;line-height:25px}
+.steps strong{display:block}
+.steps p{font-size:14px;margin:3px 0 0}
+.setup{background:var(--surface);padding:20px 23px}
+.setup h3{font-size:15px}
+.setup pre+ h3{margin-top:17px}
+.closing{background:var(--brand);padding:21px 25px;margin:24px 0 20px}
+.closing h3{font-size:21px}
+.closing p{margin:0;font-size:15px}
+.sources{font-size:12px;color:var(--muted)}
+.sources p{margin-bottom:6px}
+.sources a{color:inherit}
+.mobile-flow{display:none}
+.preservation{margin-top:22px}
+.preservation p{font-size:15px}
+.preservation strong{color:var(--ink)}
+
+@media screen and (max-width:760px){.toolbar{padding:16px 20px}
+.toolbar p{max-width:21ch}
+.sheet{padding:28px 22px}
+.hero{padding:26px;grid-template-columns:1fr;gap:22px;margin-top:22px}
+.hero p:last-child{font-size:17px}
+.benefits{grid-template-columns:1fr;gap:18px}
+.two-col{grid-template-columns:1fr;gap:24px}
+.edition{max-width:135px}
+.outcomes{grid-template-columns:1fr}
+.diagram.wide svg{display:none}
+.mobile-flow{display:block;margin:0;padding:20px 20px 20px 40px;background:var(--surface)}
+.mobile-flow li{margin-bottom:12px;font-size:15px}
+.mobile-flow li:last-child{margin:0}
+.comparison th,.comparison td{padding:9px 6px;font-size:13px}
+.example{padding:18px}
+.example-header{align-items:flex-start;flex-direction:column}
+.folio{font-size:11px}
+.wordmark{font-size:27px}
+.section-heading{margin-top:0}
+h2{font-size:26px}
+}
+
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}
+}
+
+@page{size:A4;margin:12mm}
+
+@media print{body{background:white;font-size:10pt;line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.toolbar,.skip{display:none}
+.document{width:auto;max-width:none;margin:0}
+.sheet{padding:0;break-after:page}
+.sheet:last-child{break-after:auto}
+.sheet+.sheet{border:0}
+.wordmark{font-size:22pt}
+.edition{font-size:9pt}
+.hero{margin:16px 0 19px;padding:24px;gap:22px;grid-template-columns:1.4fr 1fr}
+h1{font-size:32pt}
+.hero p:last-child{font-size:12pt}
+.audience{font-size:9pt}
+h2{font-size:19pt}
+h3{font-size:12pt}
+.lead{font-size:12pt}
+.benefits{margin:17px 0;gap:18px}
+.benefits h3{font-size:11pt}
+.benefits p,.scope-note,.outcome p,.preservation p{font-size:10pt}
+.diagram{margin:14px 0}
+.diagram.wide svg{display:block}
+.mobile-flow{display:none}
+.scope-note{margin-top:15px;padding:12px 15px}
+.folio{margin-top:20px;padding-top:9px;font-size:8pt}
+.section-heading{margin:10px 0 18px}
+.section-heading p{font-size:11pt}
+.example{margin:14px 0;padding:15px 19px}
+.example-header{margin-bottom:8px}
+pre{font-size:8.5pt;line-height:1.55}
+.outcomes{margin:16px 0 20px}
+.comparison{font-size:9pt;margin:14px 0}
+.comparison th,.comparison td{padding:8px;font-size:9pt}
+.note,.steps p{font-size:9pt}
+.two-col{gap:24px}
+.steps li{margin-bottom:13px}
+.setup{padding:17px}
+.closing{margin:18px 0 15px;padding:16px 20px}
+.closing h3{font-size:14pt}
+.closing p{font-size:10pt}
+.sources{font-size:8pt}
+figcaption,.caption{font-size:8pt}
+.preservation{margin-top:16px}
+a{color:inherit;text-decoration:none}
+.diagram,.outcome,.setup,.comparison tr,.closing{break-inside:avoid}
+}
+
+@media print{
+.sheet:last-child .section-heading{margin:0 0 12px}
+
+.sheet:last-child .section-heading p{font-size:10pt;margin-bottom:8px}
+
+.sheet:last-child .steps p{font-size:8.5pt;line-height:1.4}
+
+.sheet:last-child .steps li{margin-bottom:10px}
+
+.sheet:last-child .setup{padding:13px}
+
+.sheet:last-child .setup pre{font-size:8pt;line-height:1.45}
+
+.sheet:last-child .setup pre+h3{margin-top:12px}
+
+.sheet:last-child .diagram{margin:10px 0}
+
+.sheet:last-child .comparison{margin:10px 0}
+
+.sheet:last-child .comparison td,.sheet:last-child .comparison th{padding:4px 8px;font-size:8.5pt}
+
+.sheet:last-child .note{font-size:8.5pt;margin-bottom:10px}
+
+.sheet:last-child .closing{margin:8px 0;padding:10px 16px}
+
+.sheet:last-child .closing h3{font-size:12pt;margin-bottom:5px}
+
+.sheet:last-child .closing p{font-size:9pt}
+
+.sheet:last-child .sources{font-size:7.5pt;line-height:1.35}
+
+.sheet:last-child .folio{margin-top:8px;padding-top:7px}
+
+}
+
+
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the product overview</a>
+<div class="toolbar"><p><a href="index.html">All products</a> · Product overview · checking AI-written code</p><button type="button" onclick="window.print()">Print / save PDF</button></div>
+<main id="content" class="document">
+
+<section class="sheet" aria-labelledby="title">
+<header class="masthead"><div class="wordmark"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="4" width="24" height="24" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10 16h12M16 10v12" stroke="currentColor" stroke-width="3" fill="none"/></svg>reliance</div><div class="edition">Open source · Apache-2.0<br>Proof of concept · stage 3</div></header>
+<div class="hero"><div><p class="audience">For maintainers who accept code that AI coding assistants write</p><h1 id="title">Checks AI-written code on every input against outcomes you approved.</h1></div><p>reliance is a proof of concept for relying on code that an AI coding assistant wrote. An assistant proposes readings (different ways to understand a plain-English request) over a finite list of inputs, called cases, and reliance asks the maintainer only about the cases where the readings differ. The maintainer signs the resulting table of outcomes, and code from any assistant is accepted only if it gives the signed outcome on every case.</p></div>
+<p class="lead"><strong>The problem.</strong> When you ask an AI coding assistant for code in plain English, the request leaves decisions open, and the assistant makes them without telling you. For "Engineers can deploy from 9 to 5 on weekdays, unless there is a release freeze. Admins can deploy at any time," it decides alone whether 17:00 is inside the window, whether a freeze also stops admins, and what happens to anyone who is neither. Reading the code again after every change is slow, and tests check only the cases someone thought to write.</p>
+<p class="lead">You get a local service that keeps the signed tables and runs the checks, a console where the maintainer answers questions and signs, an MCP adapter (MCP is the standard way coding assistants call outside tools) that assistants use to propose readings and submit code, two commands for the build, and a check of the machine setup. A paper explains the idea and gives the design of the next stage.</p>
+<div class="benefits"><div><h3>You answer only where the readings differ</h3><p>The service asks about the first case on which the readings still left disagree, and stops when no difference remains. In the deploy window example, four readings disagree on 341 of 2,016 cases, and two answers leave one reading.</p></div><div><h3>Code from any assistant is checked on every case</h3><p>Submitted code runs on every case in the list, and each outcome is compared with the signed table. In the example, a shorter version from a second assistant is right on both question cases, and the check still finds 80 cases where it lets contractors deploy.</p></div><div><h3>The build uses only code that passed</h3><p>The build accepts the exact bytes that passed the check, and a file that differs by one byte is refused. A call answers one input from the checked table, so no generated code runs at call time. An input outside the list, or a case left open, is refused.</p></div></div>
+<h2>How a request becomes a signed table and checked code</h2>
+<figure class="diagram wide">
+<svg viewBox="0 0 960 325" role="img" aria-labelledby="flow-title flow-desc"><title id="flow-title">An assistant proposes readings, the maintainer answers and signs, and the build uses only code that passed</title><desc id="flow-desc">An AI coding assistant proposes readings of a request through the MCP adapter. The reliance service asks the maintainer only about cases where the readings differ, and on the console the maintainer answers, freezes the draft and signs the table. Later the service runs code from any assistant on every case and compares each outcome with the table. The build accepts only bytes that passed, and a call on an open case or an input outside the list is refused.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker><marker id="black-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--ink)"/></marker></defs><rect x="2" y="2" width="956" height="207" rx="7" class="gray"/><text x="22" y="29" class="label">One machine, one local service</text><text x="935" y="29" text-anchor="end" class="small muted">Each party is its own Linux account</text><rect x="22" y="50" width="256" height="73" rx="5" class="box"/><text x="39" y="78" class="label">An AI coding assistant</text><text x="39" y="101" class="small">Proposes readings, through MCP</text><path d="M279 86H347" class="wire" marker-end="url(#arrow)"/><text x="312" y="75" text-anchor="middle" class="micro">then</text><rect x="351" y="50" width="319" height="137" rx="5" class="yellow"/><text x="371" y="78" class="label">The reliance service</text><text x="371" y="107" class="small">Asks only where the readings differ</text><text x="371" y="130" class="small">Runs submitted code on every case</text><text x="371" y="165" class="micro">Knows each caller by its Linux account</text><path d="M670 112H717" class="wire" marker-end="url(#arrow)"/><rect x="722" y="50" width="215" height="137" rx="5" class="dark"/><text x="739" y="79" class="label on-dark">The build</text><text x="739" y="109" class="small on-dark">Accepts only passed bytes</text><text x="739" y="133" class="small on-dark">Gets the checked outcome</text><text x="739" y="157" class="small on-dark">Open or unlisted: refused</text><rect x="22" y="146" width="256" height="41" rx="5" class="box"/><text x="39" y="172" class="small">Later: code from any assistant</text><path d="M278 166H346" class="wire" marker-end="url(#arrow)"/><path d="M150 123V140" class="wire" marker-end="url(#arrow)"/><path d="M22 86H9V284H349" class="write" marker-end="url(#black-arrow)"/><rect x="38" y="267" width="208" height="25" fill="var(--bg)"/><text x="49" y="284" class="small">Readings shown as model text</text><rect x="351" y="250" width="319" height="64" rx="5" class="box"/><text x="510" y="277" text-anchor="middle" class="label">The maintainer, on the console</text><text x="510" y="299" text-anchor="middle" class="small">Answers questions, freezes and signs the table</text><path d="M488 190V246" class="wire" marker-end="url(#arrow)"/><path d="M533 248V192" class="wire" marker-end="url(#arrow)"/><text x="550" y="230" class="small">Questions / answers, signature</text></svg>
+<ol class="mobile-flow"><li><strong>An assistant proposes readings.</strong> Each reading is a rule that gives an outcome for every case.</li><li><strong>The service asks only where the readings differ.</strong> The maintainer answers on the console.</li><li><strong>The maintainer freezes the draft and signs the table.</strong> Freezing locks the draft. Cases the answers did not settle stay open.</li><li><strong>Code from any assistant is checked on every case.</strong> The build uses only code that passed. A call on an open case or an input outside the list is refused.</li></ol>
+<figcaption>A reading is a rule, written as code, that gives an outcome for every case. The console labels text from an assistant <code>[model text]</code>, and that text has no authority. Submitted code is written in Starlark (a small language much like Python) and runs in a separate worker process with Linux limits on its system calls, files and resources.</figcaption>
+</figure>
+<div class="scope-note"><p><strong>What accepted means.</strong> The code gave the signed outcome on every case in the list. The list is finite and set when the task opens, and a call with any other input is refused. The questions cover only the cases where the proposed readings differ. A case on which all the readings agree is never asked about, even if all of them are wrong there, and before signing the console shows at most five sample rows of the table for each statement. The paper measures this limit.</p></div>
+<footer class="folio"><span>reliance · Checking AI-written code</span><span>How it works · 1 / 3</span></footer>
+</section>
+
+<section class="sheet" aria-labelledby="example-title">
+<div class="section-heading"><h2 id="example-title">The deploy window, from request to build</h2><p>The saved demonstration plays the deploy window story. Each party runs under its own Linux account and goes through the real service, console and adapter. The assistant steps were written by hand and saved, so the run needs no model and tells the same story each time.</p></div>
+<div class="example"><div class="example-header"><h3>Example: two questions, a signed table, a checked build</h3><span class="tag">From the saved demonstration</span></div><pre># The maintainer's console (reliance review)
+Question: case 82
+  input: {"day":"Mon","freeze":false,"role":"engineer","time":"17:00"}
+  1: false (candidates 1, 2)
+  2: true (candidates 3, 4)
+Answer with one option number, or later, or quit: 1
+Decided.
+Question: case 144
+  input: {"day":"Mon","freeze":true,"role":"admin","time":"00:00"}
+  1: true (candidates 1)
+  2: false (candidates 2)
+Answer with one option number, or later, or quit: 2
+...
+Coverage: 2016 of 2016 cases can be called, 0 are open and will be refused
+...
+Answer adopt, reopen or quit: adopt
+Adopted.
+
+# Assistant B submits b.star: rejected. 80 cases break the table.
+# The first is case 114, a contractor on Monday at 09:00 with no freeze:
+# the table says false, the code says true. b-fixed.star is accepted.
+
+# The build account
+reliance accept --task ops/deploy-window@1 --source b-fixed.star
+reliance call --release &lt;release&gt; --input &lt;file&gt;   # an engineer, Monday, 09:15
+{"problem":"refused","refusal":"out of scope"}</pre><p class="caption">The console lines come from the saved screens, and a line of three dots marks lines left out. The candidates are the four readings, and <code>false</code> means no deploy. The last call is refused because 09:15 is not a time in the list. Calls at 09:00 give <code>true</code> for an engineer and <code>false</code> for a contractor.</p></div>
+<figure class="diagram wide"><svg viewBox="0 0 960 208" role="img" aria-labelledby="proof-title proof-desc"><title id="proof-title">Two answers settle the readings, the maintainer signs one table, and code from two assistants is checked against it</title><desc id="proof-desc">Four readings over 2,016 cases disagree on 341. Two answers, on cases 82 and 144, leave reading 2, which allows 416 cases, refuses 1,600 and leaves none open. The maintainer signs it. Assistant A's code is accepted. Assistant B's first version is wrong on 80 contractor cases and is rejected, and its fixed version is accepted and used by the build.</desc><rect x="2" y="2" width="270" height="186" rx="5" class="box"/><text x="20" y="31" class="label">Two questions</text><text x="20" y="64" class="small">Four readings, 2,016 cases</text><text x="20" y="91" class="small">They disagree on 341 cases</text><text x="20" y="118" class="small">Case 82: engineer, Mon, 17:00</text><text x="20" y="145" class="small">Case 144: admin, freeze, 00:00</text><text x="20" y="171" class="micro muted">Both answers: refused</text><rect x="340" y="2" width="280" height="186" rx="5" class="yellow"/><text x="358" y="31" class="label">One signed table</text><text x="358" y="64" class="small">Reading 2 is left</text><text x="358" y="91" class="small">416 cases allowed, 1,600 refused</text><text x="358" y="118" class="small">No case left open</text><text x="358" y="145" class="small">Signed with the maintainer's key</text><text x="358" y="171" class="micro muted">2016 of 2016 cases can be called</text><rect x="690" y="2" width="268" height="186" rx="5" class="box"/><text x="708" y="31" class="label">Code from two assistants</text><text x="708" y="64" class="small">Assistant A's code: accepted</text><text x="708" y="91" class="small">Assistant B's first try: rejected</text><text x="708" y="118" class="small">Wrong on 80 contractor cases</text><text x="708" y="145" class="small">B's fixed code: accepted</text><text x="708" y="171" class="micro muted">The build accepts the fixed code</text><path d="M274 95H335" class="wire" marker-end="url(#arrow)"/><path d="M685 95H625" class="wire" marker-end="url(#arrow)"/></svg><ol class="mobile-flow"><li><strong>Two questions:</strong> the four readings disagree on 341 of 2,016 cases. The answers on cases 82 and 144 are both refused.</li><li><strong>One signed table:</strong> reading 2 is left: 416 cases allowed, 1,600 refused, none open.</li><li><strong>Code from two assistants:</strong> A's code is accepted. B's first version is wrong on 80 contractor cases, and its fixed version is accepted.</li></ol><figcaption>The four readings differ on whether a freeze also stops admins and whether 17:00 is inside the window. Assistant B's first version treats everyone who is not an admin as an engineer. It gives the right answer on both question cases, so the two questions alone would not find the fault. The check on every case finds it.</figcaption></figure>
+<div class="outcomes"><div class="outcome"><h3>Accepted: the build can use the code</h3><p>The verdict is accepted, and the service keeps a receipt (the record of the check). The build then accepts those exact bytes and gets a release (a record that ties the code to the signed table). On every call the service reads the saved evidence again before it answers.</p></div><div class="outcome fail"><h3>Rejected: the assistant sees the first wrong case</h3><p>The reply gives the number of wrong cases and the first one, with the code's outcome and the allowed outcome. The build cannot accept bytes whose check was rejected.</p></div></div>
+<div class="preservation"><h2>The paper and the next stage</h2><p>The paper, by eparenti, argues that a prompt cannot be compiled: a compiler starts from a complete description, while an English request leaves decisions open. For the next stage it designs a contract made of decisions (outcomes for a few concrete cases) and licenses (general statements about how outcomes extend, such as "Monday to Friday are interchangeable"). The full table is computed from them, and every case they do not settle is reserved for the person.</p><p>Its Python prototype reduces review of the 2,016-case example to seven licenses and thirteen cases. It also tests the stage 3 questions on thirteen intents (what a simulated person really means) that differ from the code. The questions end right for the three that were among the four readings, and wrong, with no signal, for the ten written to fall outside them. The paper calls its example an illustration of the method, and nothing in it has been tested with people.</p></div>
+<div class="scope-note"><p><strong>Known limits of stage 3.</strong> It runs on one machine, and each task has one signed table. A decision cannot be replaced, so a wrong answer needs a new task. With one reading, no question is asked. The setup check sees the machine only at the moment it runs, and the service does not detect its list of tasks and receipts being put back to an older copy. The demonstration's key has no passphrase. The README and section 23 of the interface list every known limit, and the demonstration prints them.</p></div>
+<footer class="folio"><span>reliance · Checking AI-written code</span><span>The demonstration · 2 / 3</span></footer>
+</section>
+
+<section class="sheet" aria-labelledby="setup-title">
+<div class="section-heading"><h2 id="setup-title">Build it, run the demonstration, or help</h2><p>reliance is a proof of concept under active development, and its interfaces change. It needs Go 1.26 on Linux, and Python 3 for the check of the paper's numbers.</p></div>
+<div class="two-col"><ol class="steps"><li><strong>Build and test.</strong><p>Clone the repository and run <code>make gate</code>. It runs the format check, <code>go vet</code>, the tests with the race detector and the build, and checks that the paper's prototype still prints its saved results. <code>make build</code> writes <code>bin/reliance</code>, <code>bin/reliance-mcp</code> and <code>bin/reliance-demo</code>.</p></li><li><strong>Run the demonstration on a throwaway machine.</strong><p>It needs root and changes the machine, so use a throwaway virtual machine or container. First create four accounts, each a member of the group <code>rltest-clients</code>: <code>rltest-service</code>, <code>rltest-asst-a</code>, <code>rltest-asst-b</code> and <code>rltest-ci</code>. The setup creates the maintainer account <code>rltest-maint</code> and its key, <code>/opt/reliance</code>, <code>/etc/reliance</code> and <code>/var/lib/reliance</code>. One attack check adds a sudo rule for a moment and removes it.</p></li><li><strong>Read the record of the run.</strong><p>The run ends with status 0 only when the story ran as told and every attack check passed. It prints a folder that holds the transcript, a summary, the setup check and the attack results. Run <code>sudo demo/teardown.sh</code> before the next run; it keeps the accounts and the key.</p></li></ol><div class="setup"><h3>Build and test</h3><pre>git clone https://github.com/project-reliance/reliance.git
+cd reliance
+make gate
+make build</pre><h3>Run the demonstration (root, throwaway machine)</h3><pre># Network off, in a namespace of its own
+sudo demo/run.sh
+# Where no namespace can be made
+sudo demo/run.sh --network-on
+# Before the next run
+sudo demo/teardown.sh</pre><p class="caption"><code>make gate</code> turns module downloads off. The only module outside the Go standard library is the Starlark interpreter, so on a new machine run <code>go mod download</code> first, as the project's CI (the automated checks that run on each change) does.</p></div></div>
+<figure class="diagram wide"><svg viewBox="0 0 960 124" role="img" aria-labelledby="evidence-title evidence-desc"><title id="evidence-title">The gate, the paper's numbers, and the demonstration back the claims</title><desc id="evidence-desc">make gate runs formatting, vet, the race tests and the build on every push and pull request, and it fails if the output of the paper's prototype changes. The demonstration runs the story and then ten attack checks, each with a control.</desc><rect x="2" y="2" width="290" height="99" rx="5" class="box"/><text x="19" y="29" class="label">make gate</text><text x="19" y="55" class="small">Formatting, vet, race tests and build</text><text x="19" y="79" class="micro muted">CI runs it on each push and pull request</text><rect x="340" y="2" width="279" height="99" rx="5" class="yellow"/><text x="357" y="29" class="label">The paper's numbers</text><text x="357" y="55" class="small">The prototype must reprint its results</text><text x="357" y="79" class="micro muted">The gate fails if one figure changes</text><rect x="667" y="2" width="291" height="99" rx="5" class="dark"/><text x="684" y="29" class="label on-dark">The demonstration</text><text x="684" y="55" class="small on-dark">The story, then ten attack checks</text><text x="684" y="79" class="micro on-dark">Status 0 only if all of them pass</text><path d="M295 51H335" class="wire" marker-end="url(#arrow)"/><path d="M622 51H662" class="wire" marker-end="url(#arrow)"/></svg><ol class="mobile-flow"><li><code>make gate</code> runs formatting, vet, the race tests and the build on every push and pull request.</li><li>The gate fails if the output of the paper's prototype changes.</li><li>The demonstration runs the story, then ten attack checks, each with a control.</li></ol><figcaption>The attack checks act as the other accounts. For example, an assistant account tries to read the service's files or the maintainer's key, use the console, or accept code, and the build tries a file that differs by one byte. Each check has a control that shows it can pass.</figcaption></figure>
+<table class="comparison"><caption>Who does what. Each party is a separate Linux account, and the service knows each caller by its account.</caption><thead><tr><th scope="col">Account</th><th scope="col">What it can do</th><th scope="col">Through</th></tr></thead><tbody><tr><td>Assistant</td><td>Open a task, propose readings, pass on an answer, read the signed table, submit code</td><td><code>reliance-mcp</code></td></tr><tr><td>Maintainer</td><td>Answer questions, confirm passed-on answers, freeze, reopen, sign and adopt</td><td><code>reliance review</code></td></tr><tr><td>Build</td><td>Accept code that passed, call a release on one input</td><td><code>reliance accept</code>, <code>reliance call</code></td></tr><tr><td>Administrator</td><td>Check the accounts, groups, sudo rules, owners and modes of the setup</td><td><code>reliance layer check</code></td></tr></tbody></table>
+<p class="note">Status: a proof of concept at stage 3. The design is written and built in stages, and stage 3 is the current one. It is not a product release and is not meant for production use. Not built yet: the licenses and computed tables of the paper, which are the design of the next stage (the paper's prototype computes them for one example, outside the service); cases that allow more than one outcome; replacing a decision or a signed table; lists of inputs too large to check case by case; code with effects; and languages other than Starlark.</p>
+<div class="closing"><h3>How to help</h3><p>Contributions are welcome. Run the demonstration on a throwaway machine and report what breaks or is unclear. Point your own coding assistant at <code>reliance-mcp</code> and see how well it proposes readings and writes code. Or take an open question from the README. Open an issue before a large change.</p></div>
+<div class="sources"><p><strong>Engineering basis.</strong> Prepared 30 November 2026 from repository revision <code>57a8143</code>.</p><p>Source documents: <a href="https://github.com/project-reliance/reliance">repository</a> · <a href="https://github.com/project-reliance/reliance/blob/main/docs/paper/delegation-not-compilation.md">paper</a> · <a href="https://github.com/project-reliance/reliance/blob/main/docs/interface.md">interface</a> · <a href="https://github.com/project-reliance/reliance/tree/main/examples/deploy-window">deploy window example</a> · <a href="https://github.com/project-reliance/reliance/tree/main/demo">demonstration</a>. </p></div>
+<footer class="folio"><span>reliance · Open source proof of concept</span><span>Try it and help · 3 / 3</span></footer>
+</section>
+</main>
+</body>
+</html>
