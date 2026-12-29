@@ -32,7 +32,7 @@ p{margin:0 0 14px;text-wrap:pretty;max-width:75ch}
 .glance dd{margin:0;font-size:15px;line-height:1.45}
 .benefits{display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;margin:25px 0 28px}
 .benefits p{font-size:15px;margin:0}
-.benefits h3{font-size:17px}
+.benefits h2{font-size:17px;line-height:1.3;letter-spacing:0;margin:0 0 8px}
 .diagram{margin:20px 0 18px}
 .diagram svg{display:block;width:100%;height:auto}
 .diagram text{font-family:Cantarell,"Segoe UI",Arial,sans-serif;fill:var(--ink)}
@@ -141,7 +141,7 @@ h2{font-size:19pt}
 h3{font-size:12pt}
 .lead{font-size:12pt}
 .benefits{margin:17px 0;gap:18px}
-.benefits h3{font-size:11pt}
+.benefits h2{font-size:11pt}
 .benefits p,.scope-note,.outcome p,.preservation p{font-size:10pt}
 .diagram{margin:14px 0}
 .diagram.wide svg{display:block}
